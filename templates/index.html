@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>自动化视频发布工具</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 0; display: flex; height: 100vh; background-color: #36393f; color: #dcddde; overflow: hidden; }
+        #controls {
+            width: 320px;
+            flex-shrink: 0;
+            background-color: #2f3136;
+            padding: 14px;
+            border-right: 1px solid #40444b;
+            display: flex;
+            flex-direction: column;
+            box-sizing: border-box;
+            overflow-y: auto;
+        }
+        #controls > div:first-child { margin-bottom: 22px; flex-shrink: 0; }
+        #controls > div:last-child { display: flex; flex-direction: column; flex-shrink: 0; }
+        #main-content { flex-grow: 1; padding: 20px; display: flex; flex-direction: column; overflow-y: hidden; }
+        h2 { color: #ffffff; font-size: 19px; border-bottom: 1px solid #40444b; padding-bottom: 7px; margin-top: 0; margin-bottom: 11px; }
+        h4 { color: #ffffff; font-size: 17px; border-bottom: 1px solid #40444b; padding-bottom: 7px; margin-top: 13px; margin-bottom: 9px; }
+        .control-group { margin-bottom: 13px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 14px; }
+        input[type='text'], select { width: 100%; padding: 7px 9px; background-color: #40444b; border: 1px solid #202225; border-radius: 4px; color: #dcddde; box-sizing: border-box; font-size: 14px; }
+        button { width: 100%; padding: 9px; border: none; border-radius: 4px; cursor: pointer; font-size: 15px; margin-top: 7px; font-weight: bold; }
+        #generate-button { background-color: #5865f2; color: white; }
+        #publish-button { background-color: #57f287; color: white; }
+        #stop-button { background-color: #ed4245; color: white; }
+        button:disabled { background-color: #4f545c; cursor: not-allowed; }
+        .button-group { display: flex; gap: 8px; margin-top: 8px; }
+        .button-group button { flex: 1; }
+        #log-container { flex-grow: 1; background-color: #000000; color: #0f0; padding: 15px; border-radius: 8px; overflow-y: auto; white-space: pre-wrap; font-family: 'Consolas', 'Monaco', 'Menlo', 'Courier New', 'PingFang SC', 'Microsoft YaHei', monospace; font-weight: 300; font-size: 14px; margin-bottom: 20px; }
+        .post-text-container { display: flex; justify-content: space-between; gap: 20px; }
+        .post-box { flex: 1; }
+        textarea { width: 100%; height: 150px; background-color: #40444b; border: 1px solid #202225; border-radius: 5px; color: #dcddde; padding: 10px; box-sizing: border-box; }
+        .platform-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+        .platform-grid label { font-weight: normal; font-size: 14px; }
+        .checkbox-container { display: flex; align-items: center; }
+        .checkbox-container label { margin-bottom: 0; }
+        .checkbox-container input[type="checkbox"] { margin-right: 7px; }
+        .char-count { font-size: 12px; color: #888; margin-left: 8px; }
+        .post-box h4 { display: flex; justify-content: space-between; align-items: center; }
+    </style>
+</head>
+<body>
+
+    <div id="controls">
+        <div>
+            <h2>Generate Video Flow</h2>
+            <form id="generate-form">
+                <div class="control-group">
+                    <label for="video-source">视频素材文件夹路径</label>
+                    <input type="text" id="video-source" value="H:\wx_articles" defaultValue="H:\wx_articles" style="margin-bottom: 8px;">
+                    <input type="file" id="folder-picker" webkitdirectory directory style="display: none;" onchange="handleFolderSelect(this)">
+                    <button type="button" onclick="document.getElementById('folder-picker').click()" style="width: 100%;">选择文件夹</button>
+                </div>
+                <div class="control-group">
+                    <label for="tts-speed">TTS 语速（阿里TTS取值-500~500）</label>
+                    <input type="text" id="tts-speed" value="0">
+                </div>
+                <div class="control-group">
+                    <h4>Video Generation Tasks</h4>
+                    <div style="display: flex; gap: 15px;">
+                        <div class="checkbox-container">
+                            <input type="checkbox" id="run_capcut" name="tasks" value="image2video_capcut" checked>
+                            <label for="run_capcut">Run CapCut</label>
+                        </div>
+                        <div class="checkbox-container">
+                            <input type="checkbox" id="run_moviepy" name="tasks" value="image2video_moviepy" checked>
+                            <label for="run_moviepy">Run moviepy</label>
+                        </div>
+                    </div>
+                </div>
+                <button type="button" id="generate-button" onclick="startProcess('generate')">生成视频</button>
+            </form>
+        </div>
+
+        <div>
+            <div class="control-group">
+                <h4>选择发布合集</h4>
+                <select id="collection-select">
+                    <option value="建筑艺术">建筑艺术</option>
+                    <option value="装修案例">装修案例</option>
+                    <option value="装修实用">装修实用</option>
+                    <option value="搬砖日常">搬砖日常</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <h4>发布平台</h4>
+                <div class="platform-grid">
+                    <div class="checkbox-container"><input type="checkbox" id="platform-YouTube" value="YouTube" checked> <label for="platform-YouTube">YouTube</label></div>
+                    <div class="checkbox-container"><input type="checkbox" id="platform-WeChat" value="WeChat" checked> <label for="platform-WeChat">WeChat</label></div>
+                    <div class="checkbox-container"><input type="checkbox" id="platform-Kuaishou" value="Kuaishou" checked> <label for="platform-Kuaishou">Kuaishou</label></div>
+                    <div class="checkbox-container"><input type="checkbox" id="platform-Baijiahao" value="Baijiahao" checked> <label for="platform-Baijiahao">Baijiahao</label></div>
+                    <div class="checkbox-container"><input type="checkbox" id="platform-Xiaohongshu" value="Xiaohongshu" checked> <label for="platform-Xiaohongshu">Xiaohongshu</label></div>
+                    <div class="checkbox-container"><input type="checkbox" id="platform-Taobao" value="Taobao" checked> <label for="platform-Taobao">Taobao</label></div>
+                    <div class="checkbox-container"><input type="checkbox" id="platform-Douyin" value="Douyin" checked> <label for="platform-Douyin">Douyin</label></div>
+                    <div class="checkbox-container"><input type="checkbox" id="platform-TikTok" value="TikTok" checked> <label for="platform-TikTok">TikTok</label></div>
+                    <div class="checkbox-container"><input type="checkbox" id="platform-LinkedIn" value="LinkedIn" checked> <label for="platform-LinkedIn">LinkedIn</label></div>
+                    <div class="checkbox-container"><input type="checkbox" id="platform-Twitter" value="Twitter" checked> <label for="platform-Twitter">Twitter</label></div>
+                    <div class="checkbox-container"><input type="checkbox" id="platform-FB_Ins" value="FB_Ins" checked> <label for="platform-FB_Ins">FB&Ins</label></div>
+
+
+                </div>
+                <div class="button-group" style="background-color: transparent;">
+                    <button type="button" onclick="toggleCheckboxes('all')" style="background-color: #7289da;">全选</button>
+                    <button type="button" onclick="toggleCheckboxes('invert')" style="background-color: #7289da;">反选</button>
+                </div>
+            </div>
+            <button id="publish-button" onclick="startProcess('publish')" style="margin-top: 7px;">发布视频</button>
+            <button id="stop-button" onclick="stopProcess()" disabled style="margin-top: 5px;">终止程序</button>
+        </div>
+    </div>
+
+    <div id="main-content">
+        <div id="log-container">[等待开始]
+
+        </div>
+        <div class="post-text-container">
+            <div class="post-box">
+                <h4>中文 Post <span id="chinese-char-count" class="char-count">(0 字符)</span></h4>
+                <textarea id="chinese-post" readonly oninput="updateCharCount()"></textarea>
+            </div>
+            <div class="post-box">
+                <h4>英文 Post <span id="english-char-count" class="char-count">(0 characters)</span></h4>
+                <textarea id="english-post" readonly oninput="updateCharCount()"></textarea>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const logContainer = document.getElementById('log-container');
+        const generateButton = document.getElementById('generate-button');
+        const publishButton = document.getElementById('publish-button');
+        const stopButton = document.getElementById('stop-button');
+        const chinesePost = document.getElementById('chinese-post');
+        const englishPost = document.getElementById('english-post');
+        const videoSourceInput = document.getElementById('video-source');
+        let eventSource; // Keep a reference to the EventSource object
+
+        function handleFolderSelect(input) {
+            if (input.files && input.files.length > 0) {
+                // 使用第一个文件的 webkitRelativePath 来获取文件夹名称
+                const folderPath = input.files[0].webkitRelativePath.split('/')[0];
+                const defaultPath = videoSourceInput.getAttribute('defaultValue') || 'H:\wx_articles';
+                const fullPath = defaultPath + '\\' + folderPath;
+                videoSourceInput.value = fullPath;
+            }
+        }
+
+        function updateCharCount() {
+            const chineseLength = chinesePost.value.length;
+            const englishLength = englishPost.value.length;
+            document.getElementById('chinese-char-count').textContent = `(${chineseLength} 字符)`;
+            document.getElementById('english-char-count').textContent = `(${englishLength} characters)`;
+        }
+
+        function toggleCheckboxes(mode) {
+            const checkboxes = document.querySelectorAll('.platform-grid input[type="checkbox"]');
+            checkboxes.forEach(checkbox => {
+                if (mode === 'all') {
+                    checkbox.checked = true;
+                } else if (mode === 'invert') {
+                    checkbox.checked = !checkbox.checked;
+                }
+            });
+        }
+
+        function startProcess(mode) {
+            const videoSource = videoSourceInput.value.trim();
+            if (mode === 'generate') {
+                if (!videoSource) {
+                    alert('请输入视频素材文件夹的有效路径。');
+                    return;
+                }
+                // 检查路径是否为绝对路径
+                if (!videoSource.match(/^[a-zA-Z]:\\/) && !videoSource.match(/^\\\\/)) {
+                    alert('请输入完整的文件夹路径，例如: E:\\folder\\path 或 \\\\server\\share\\path');
+                    return;
+                }
+            }
+
+            generateButton.disabled = true;
+            publishButton.disabled = true;
+            stopButton.disabled = false;
+            logContainer.innerHTML = '正在启动进程...\n';
+            
+            if (mode === 'generate') {
+                chinesePost.value = '';
+                englishPost.value = '';
+            }
+
+            const tasks = Array.from(document.querySelectorAll('#generate-form input[name="tasks"]:checked')).map(el => el.value);
+
+            const settings = {
+                video_source: videoSource,
+                speech_rate: document.getElementById('tts-speed').value,
+                tasks: tasks, // Add tasks to settings
+                collection: document.getElementById('collection-select').value,
+                platform_YouTube: document.getElementById('platform-YouTube').checked,
+                platform_FB_Ins: document.getElementById('platform-FB_Ins').checked,
+                platform_Taobao: document.getElementById('platform-Taobao').checked,
+                platform_Twitter: document.getElementById('platform-Twitter').checked,
+                platform_LinkedIn: document.getElementById('platform-LinkedIn').checked,
+                platform_Kuaishou: document.getElementById('platform-Kuaishou').checked,
+                platform_Baijiahao: document.getElementById('platform-Baijiahao').checked,
+                platform_Douyin: document.getElementById('platform-Douyin').checked,
+                platform_Xiaohongshu: document.getElementById('platform-Xiaohongshu').checked,
+                platform_WeChat: document.getElementById('platform-WeChat').checked,
+                platform_TikTok: document.getElementById('platform-TikTok').checked,
+            };
+
+            // Construct the URL with query parameters for settings
+            const url = mode === 'generate' ? '/generate-video' : '/publish-video';
+            const fullUrl = `${url}?settings=${encodeURIComponent(JSON.stringify(settings))}`;
+
+            // Use EventSource for receiving server-sent events
+            eventSource = new EventSource(fullUrl);
+
+            eventSource.onmessage = function(event) {
+                // The event.data will be a JSON string, parse it
+                try {
+                    const data = JSON.parse(event.data);
+
+                    if (data.log) {
+                        // If there's a progress line, remove it before adding a new log
+                        const progressLine = document.getElementById('progress-line');
+                        if (progressLine) {
+                            progressLine.remove();
+                        }
+                        logContainer.innerHTML += data.log + '\n';
+                        logContainer.scrollTop = logContainer.scrollHeight; // Auto-scroll
+                    }
+
+                    if (data.progress) {
+                        let progressLine = document.getElementById('progress-line');
+                        if (!progressLine) {
+                            progressLine = document.createElement('div');
+                            progressLine.id = 'progress-line';
+                            logContainer.appendChild(progressLine);
+                        }
+                        progressLine.textContent = data.progress;
+                        logContainer.scrollTop = logContainer.scrollHeight; // Auto-scroll
+                    }
+                    if (data.alert) {
+                        alert(data.alert);
+                    }
+                    if (data.chinese_post) {
+                        chinesePost.value = data.chinese_post;
+                        updateCharCount();
+                    }
+                    if (data.english_post) {
+                        englishPost.value = data.english_post;
+                        updateCharCount();
+                    }
+                    // Check for a special message to close the connection
+                    if (data.log && (data.log.includes('--- 视频生成完毕 ---') || data.log.includes('--- 视频发布完毕 ---') || data.error)) {
+                        closeConnection();
+                    }
+                } catch (e) {
+                    // Sometimes the server might send a simple string (e.g., on final message)
+                    logContainer.innerHTML += event.data + '\n';
+                    logContainer.scrollTop = logContainer.scrollHeight;
+                }
+            };
+
+            eventSource.onerror = function(err) {
+                console.error("EventSource failed:", err);
+                logContainer.innerHTML += '\n[CLIENT] 与服务器的连接发生错误或已关闭。\n';
+                closeConnection();
+            };
+        }
+
+        function closeConnection() {
+            if (eventSource) {
+                eventSource.close();
+            }
+            generateButton.disabled = false;
+            publishButton.disabled = false;
+            stopButton.disabled = true;
+        }
+
+        function stopProcess() {
+            fetch('/stop-process', { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    logContainer.innerHTML += `\n[CLIENT] ${data.status}\n`;
+                    // The connection will close automatically via the error/message handler
+                })
+                .catch(err => {
+                    logContainer.innerHTML += `\n[CLIENT] Error stopping process: ${err}\n`;
+                });
+        }
+
+    </script>
+
+</body>
+</html>

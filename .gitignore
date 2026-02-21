@@ -1,0 +1,114 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environments
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Configuration Files (含敏感信息)
+config.ini
+dp_configs.ini
+*.config
+secrets.json
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+logs/
+log/
+
+# Data Files
+data/
+database/
+*.db
+*.sqlite
+*.sqlite3
+
+# Downloaded Media (大文件)
+*.mp4
+*.mp3
+*.avi
+*.mov
+*.mkv
+*.flv
+*.wmv
+*.wav
+*.aac
+*.flac
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.bmp
+*.webp
+*.svg
+
+# Temp Files
+tmp/
+temp/
+*.tmp
+*.temp
+*.cache
+.cache/
+
+# Project Specific
+collection_log/*.csv
+collection_log/*.txt
+wechat_articles/*.md
+wechat_articles/*.json
+title.txt
+
+# Chrome/DrissionPage
+chrome_profile/
+chrome_data/
+user_data/
+
+# Output directories (动态生成)
+output/
+output_*/
+results/
+exports/
+collection_log/
+wechat_articles/
+
+# Local test files
+test_*
+*_test.py
+123.md
+*.bak
+*.backup
+start-gemini.ps1
